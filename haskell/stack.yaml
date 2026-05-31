@@ -1,0 +1,19 @@
+resolver: lts-21.25
+
+packages:
+- .
+
+extra-deps:
+- llvm-hs-16.0.0
+- llvm-hs-pure-16.0.0
+- aeson-2.2.1.0
+- unordered-containers-0.2.20
+- text-2.1
+- mtl-2.3.1
+- transformers-0.6.1.0
+- containers-0.6.8
+- bytestring-0.12.1.0
+
+flags:
+  llvm-hs:
+    shared-llvm: true

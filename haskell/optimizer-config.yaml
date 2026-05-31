@@ -1,0 +1,187 @@
+# DSP eDSL Optimizer Configuration
+# This YAML file defines the optimization pipeline configuration for the DSP compiler.
+
+default-pipeline: "O2"
+
+graph-type-pipelines:
+  feedback: "feedback-safe"
+  fft: "fft-optimized"
+  fir: "fir-optimized"
+  biquad: "O2"
+  generic: "O2"
+
+pipelines:
+  O0:
+    name: "O0"
+    description: "No optimizations - debug mode"
+    passes: []
+    max-iterations: 0
+    convergence-threshold: 1
+
+  O1:
+    name: "O1"
+    description: "Basic optimizations for fast compilation"
+    passes:
+      - const-prop
+      - dce
+    max-iterations: 3
+    convergence-threshold: 1
+    pass-configs:
+      const-prop:
+        enabled: true
+      dce:
+        enabled: true
+
+  O2:
+    name: "O2"
+    description: "Standard optimization level - balanced speed/size"
+    passes:
+      - simplify-arithmetic
+      - const-prop
+      - algebraic-simplify
+      - dce
+      - cse
+      - licm
+      - loop-unroll
+      - peephole
+      - dce
+    max-iterations: 5
+    convergence-threshold: 1
+    pass-configs:
+      loop-unroll:
+        enabled: true
+        options:
+          unroll-factor: 4
+
+  O3:
+    name: "O3"
+    description: "Aggressive optimization for maximum performance"
+    passes:
+      - simplify-arithmetic
+      - const-prop
+      - algebraic-simplify
+      - dce
+      - cse
+      - licm
+      - loop-unroll
+      - peephole
+      - const-prop
+      - dce
+      - cse
+    max-iterations: 10
+    convergence-threshold: 1
+    pass-configs:
+      loop-unroll:
+        enabled: true
+        options:
+          unroll-factor: 8
+          max-unroll-size: 32
+
+  feedback-safe:
+    name: "feedback-safe"
+    description: "Safe pipeline for graphs with feedback loops"
+    notes: >
+      Feedback loops contain state that changes each iteration,
+      so aggressive constant propagation can produce incorrect results.
+      This pipeline avoids const-prop and focuses on safe optimizations.
+    passes:
+      - dce
+      - simplify-arithmetic
+      - peephole
+      - dce
+    max-iterations: 3
+    convergence-threshold: 1
+    pass-configs:
+      const-prop:
+        enabled: false
+      loop-unroll:
+        enabled: false
+
+  fft-optimized:
+    name: "fft-optimized"
+    description: "Optimized specifically for FFT and butterfly operations"
+    notes: >
+      FFT benefits from aggressive loop unrolling of butterfly operations
+      and peephole optimizations for complex arithmetic.
+    passes:
+      - simplify-arithmetic
+      - dce
+      - loop-unroll
+      - peephole
+      - algebraic-simplify
+      - dce
+      - cse
+    max-iterations: 8
+    convergence-threshold: 1
+    pass-configs:
+      loop-unroll:
+        enabled: true
+        options:
+          unroll-factor: 16
+          max-unroll-size: 64
+      licm:
+        enabled: false
+
+  fir-optimized:
+    name: "fir-optimized"
+    description: "Optimized for FIR filter tap computations"
+    notes: >
+      FIR filters are multiply-accumulate heavy. Aggressive constant
+      propagation on tap coefficients and loop unrolling provide
+      significant speedups.
+    passes:
+      - const-prop
+      - simplify-arithmetic
+      - loop-unroll
+      - cse
+      - algebraic-simplify
+      - dce
+      - peephole
+    max-iterations: 6
+    convergence-threshold: 1
+    pass-configs:
+      loop-unroll:
+        enabled: true
+        options:
+          unroll-factor: 8
+          max-unroll-size: 32
+      const-prop:
+        enabled: true
+
+  biquad-optimized:
+    name: "biquad-optimized"
+    description: "Optimized for Biquad IIR filters"
+    notes: >
+      Biquad filters have feedback loops, so we use conservative
+      constant propagation and focus on peephole optimizations
+      for the 5 multiply-accumulate operations.
+    passes:
+      - simplify-arithmetic
+      - dce
+      - peephole
+      - cse
+      - dce
+    max-iterations: 4
+    convergence-threshold: 1
+    pass-configs:
+      const-prop:
+        enabled: false
+      loop-unroll:
+        enabled: false
+
+# Available optimization passes:
+#   const-prop          - Constant propagation and folding
+#   dce                 - Dead code elimination
+#   cse                 - Common subexpression elimination
+#   loop-unroll         - Loop unrolling for FIR, FFT, etc.
+#   licm                - Loop invariant code motion
+#   peephole            - Peephole optimizations
+#   simplify-arithmetic - Basic arithmetic simplification (x + 0 = x, etc.)
+#   algebraic-simplify  - Algebraic simplification (a*x + b*x = (a+b)*x)
+
+# Graph types for automatic pipeline selection:
+#   fir      - FIR filter graphs
+#   fft      - FFT and butterfly graphs
+#   feedback - Graphs with feedback loops (IIR filters, etc.)
+#   biquad   - Biquad filter graphs
+#   generic  - All other graphs

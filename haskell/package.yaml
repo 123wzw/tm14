@@ -1,0 +1,60 @@
+name:                dsp-edsl
+version:             0.1.0.0
+synopsis:            A type-safe eDSL compiler for Digital Signal Processing
+description:         GADT-based eDSL with LLVM IR code generation
+license:             BSD3
+author:              DSP eDSL Team
+category:            Compilers, Language
+
+dependencies:
+  - base >= 4.17 && < 5
+  - text >= 2.0
+  - bytestring >= 0.11
+  - containers >= 0.6
+  - unordered-containers >= 0.2
+  - mtl >= 2.3
+  - transformers >= 0.6
+  - aeson >= 2.2
+  - yaml >= 0.11
+  - llvm-hs >= 16.0
+  - llvm-hs-pure >= 16.0
+  - data-default >= 0.7
+  - exceptions >= 0.10
+
+library:
+  source-dirs: src
+  exposed-modules:
+    - DSP.Types
+    - DSP.EDSL
+    - DSP.TypeCheck
+    - DSP.CodeGen.LLVM
+    - DSP.Optimizer.Config
+    - DSP.Optimizer.ConstProp
+    - DSP.Optimizer.DCE
+    - DSP.Optimizer.LoopUnroll
+    - DSP.Optimizer.Pipeline
+    - DSP.JSON
+
+executables:
+  dsp-compiler:
+    main:                Main.hs
+    source-dirs:         app
+    ghc-options:
+      - -threaded
+      - -rtsopts
+      - -with-rtsopts=-N
+    dependencies:
+      - dsp-edsl
+
+tests:
+  dsp-tests:
+    main:                Spec.hs
+    source-dirs:         test
+    ghc-options:
+      - -threaded
+      - -rtsopts
+      - -with-rtsopts=-N
+    dependencies:
+      - dsp-edsl
+      - hspec
+      - QuickCheck
